@@ -1,12 +1,13 @@
 import allure
+from urls import REGISTER, LOGIN
 
 @allure.feature("Логин пользователя")
 @allure.story("Вход под существующим пользователем")
-def test_login_success(http, endpoints, unique_user_data):
+def test_login_success(http, unique_user_data, cleanup_user):
     #создаём юзера
-    http.post(endpoints["register"], json=unique_user_data, timeout=30)
+    http.post(REGISTER, json=unique_user_data, timeout=30)
     #авторизуемся
-    response = http.post(endpoints["login"], json={
+    response = http.post(LOGIN, json={
         "email": unique_user_data["email"],
         "password": unique_user_data["password"]
     }, timeout=30)
@@ -23,8 +24,8 @@ def test_login_success(http, endpoints, unique_user_data):
 
 @allure.feature("Логин пользователя")
 @allure.story("Вход с неверным логином и паролем")
-def test_login_invalid_credentials(http, endpoints):
-    response = http.post(endpoints["login"], json={
+def test_login_invalid_credentials(http):
+    response = http.post(LOGIN, json={
         "email": "wrong@example.com",
         "password": "wrongpassword"
     }, timeout=30)

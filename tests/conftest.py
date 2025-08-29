@@ -2,21 +2,7 @@ import time
 import pytest
 import requests
 import random
-
-@pytest.fixture(scope="session")
-def base_url():
-
-    return "https://stellarburgers.nomoreparties.site"
-
-@pytest.fixture(scope="session")
-def endpoints(base_url):
-
-    return {
-        "register": f"{base_url}/api/auth/register",
-        "login": f"{base_url}/api/auth/login",
-        "ingredients": f"{base_url}/api/ingredients",
-        "orders": f"{base_url}/api/orders",
-    }
+from urls import REGISTER, LOGIN, INGREDIENTS, ORDERS, DELETE_USER
 
 @pytest.fixture(scope="session")
 def http():
@@ -39,15 +25,29 @@ def unique_user_data():
     }
 
 @pytest.fixture()
-def auth_headers(http, endpoints, unique_user_data):
+def auth_headers(http, unique_user_data):
 
     # регается
-    http.post(endpoints["register"], json=unique_user_data, timeout=30)
+    http.post(REGISTER, json=unique_user_data, timeout=30)
     # логинится
-    resp = http.post(endpoints["login"], json={
+    resp = http.post(LOGIN, json={
         "email": unique_user_data["email"],
         "password": unique_user_data["password"]
     }, timeout=30)
     token = resp.json()["accessToken"]
     #забирает токен для дальнейшего использования
     return {"Authorization": token, "Content-Type": "application/json"}
+
+@pytest.fixture()
+def cleanup_user(http, auth_headers):
+    yield
+
+    http.delete(DELETE_USER, headers=auth_headers, timeout=30)
+
+@pytest.fixture()
+def cleanup_user_manual_for_register(http):
+    data = {"token": None}  # контейнер для токена
+    yield data  # тест выполняется
+    token = data.get("token")
+    if token:
+        http.delete(DELETE_USER, headers={"Authorization": token, "Content-Type": "application/json"}, timeout=30)

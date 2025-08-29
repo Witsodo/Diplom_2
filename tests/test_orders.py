@@ -1,14 +1,15 @@
 import allure
 import pytest
+from urls import INGREDIENTS, ORDERS
 
 @allure.feature("Создание заказа")
 @allure.story("Создание заказа с авторизацией и валидными ингредиентами")
-def test_create_order_with_auth_and_ingredients(http, endpoints, auth_headers):
+def test_create_order_with_auth_and_ingredients(http, auth_headers, cleanup_user):
     # Получаем список ингредиентов
-    resp_ing = http.get(endpoints["ingredients"], timeout=30)
+    resp_ing = http.get(INGREDIENTS, timeout=30)
     ing_ids = [i["_id"] for i in resp_ing.json()["data"][:2]]
 
-    response = http.post(endpoints["orders"], json={"ingredients": ing_ids}, headers=auth_headers, timeout=30)
+    response = http.post(ORDERS, json={"ingredients": ing_ids}, headers=auth_headers, timeout=30)
 
     allure.attach(str(response.status_code), "HTTP status", allure.attachment_type.TEXT)
     allure.attach(response.text, "Response JSON", allure.attachment_type.JSON)
@@ -26,16 +27,16 @@ def test_create_order_with_auth_and_ingredients(http, endpoints, auth_headers):
         "Тест сохраняю по документации, xfail для фиксации"
     )
 )
-def test_create_order_without_auth(http, endpoints):
+def test_create_order_without_auth(http):
     # Получаем список ингредиентов
-    resp_ing = http.get(endpoints["ingredients"], timeout=30)
+    resp_ing = http.get(INGREDIENTS, timeout=30)
     ing_ids = [i["_id"] for i in resp_ing.json()["data"][:2]]
-    response = http.post(endpoints["orders"], json={"ingredients": ing_ids}, timeout=30)
+    response = http.post(ORDERS, json={"ingredients": ing_ids}, timeout=30)
 
     allure.attach(str(response.status_code), "HTTP status", allure.attachment_type.TEXT)
     allure.attach(response.text, "Response JSON", allure.attachment_type.JSON)
 
-    # По документации — 401 Unauthorized
+    # По документации — запрос без авторизации 401 Unauthorized
     assert response.status_code == 401
     body = response.json()
     assert body.get("success") is False
@@ -43,8 +44,8 @@ def test_create_order_without_auth(http, endpoints):
 
 @allure.feature("Создание заказа")
 @allure.story("Создание заказа без ингредиентов")
-def test_create_order_without_ingredients(http, endpoints, auth_headers):
-    response = http.post(endpoints["orders"], json={"ingredients": []}, headers=auth_headers, timeout=30)
+def test_create_order_without_ingredients(http, auth_headers, cleanup_user):
+    response = http.post(ORDERS, json={"ingredients": []}, headers=auth_headers, timeout=30)
 
     allure.attach(str(response.status_code), "HTTP status", allure.attachment_type.TEXT)
     allure.attach(response.text, "Response JSON", allure.attachment_type.JSON)
@@ -65,9 +66,9 @@ def test_create_order_without_ingredients(http, endpoints, auth_headers):
         "Тест сохраняю по документации, xfail для фиксации"
     )
 )
-def test_create_order_with_invalid_ingredient(http, endpoints, auth_headers):
+def test_create_order_with_invalid_ingredient(http, auth_headers, cleanup_user):
     invalid_id = "aaaaaaaaaaaaaaaaaaaaaaaa"
-    response = http.post(endpoints["orders"], json={"ingredients": [invalid_id]}, headers=auth_headers, timeout=30)
+    response = http.post(ORDERS, json={"ingredients": [invalid_id]}, headers=auth_headers, timeout=30)
 
     allure.attach(str(response.status_code), "HTTP status", allure.attachment_type.TEXT)
     allure.attach(response.text, "Response JSON", allure.attachment_type.JSON)
